@@ -2,30 +2,32 @@
 <html>
 <head>
     <meta name="viewport" content="initial-scale=1.0, width=device-width, user-scalable=no" />
+    <title>RainViewer Radar</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <style>
         body, html { margin: 0; padding: 0; height: 100%; width: 100%; background: transparent; overflow: hidden; }
-        #map { width: 100vw; height: 100vh; background-color: #1a1a1a; border-radius: 0px; overflow: hidden; }
-        
+        #map { width: 100vw; height: 100vh; background-color: #1a1a1a; overflow: hidden; }
+
         /* Top HUD */
-        #top-hud { 
-            position: absolute; top: 10px; left: 0; width: 100%; 
+        #top-hud {
+            position: absolute; top: 10px; left: 0; width: 100%;
             display: flex; flex-direction: column; align-items: center; gap: 4px;
             z-index: 1000; pointer-events: none;
         }
-        #timestamp { 
-            background: rgba(0, 0, 0, 0.7); color: #fff; padding: 2px 10px; 
-            border-radius: 10px; font-family: sans-serif; font-size: 10px; 
+        #timestamp {
+            background: rgba(0, 0, 0, 0.7); color: #fff; padding: 2px 10px;
+            border-radius: 10px; font-family: sans-serif; font-size: 10px;
             backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.1);
         }
         #legend-bar {
             display: flex; align-items: center; gap: 5px;
             background: rgba(0, 0, 0, 0.7); padding: 3px 8px; border-radius: 6px;
         }
-        .grad { 
+        /* Universal Blue gradient */
+        .grad {
             width: 70px; height: 5px; border-radius: 3px;
-            background: linear-gradient(to right, #5bc0de, #0275d8, #6610f2, #d63384);
+            background: linear-gradient(to right, #88d4f7, #3b82f6, #1d4ed8, #facc15, #f97316, #ef4444, #d946ef);
         }
         .legend-text { color: #aaa; font-family: sans-serif; font-size: 8px; font-weight: bold; }
 
@@ -37,55 +39,33 @@
         }
 
         /* Bottom Controls */
-        #controls { 
-            position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); 
+        #controls {
+            position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
             z-index: 1000; display: flex; align-items: center; gap: 6px;
             background: rgba(0, 0, 0, 0.75); padding: 4px 10px; border-radius: 20px;
             backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.15);
         }
-        .btn { 
-            background: #3b82f6; border: none; color: white; width: 26px; height: 26px; 
-            border-radius: 50%; cursor: pointer; font-size: 12px; display: flex; 
+        .btn {
+            background: #3b82f6; border: none; color: white; width: 26px; height: 26px;
+            border-radius: 50%; cursor: pointer; font-size: 12px; display: flex;
             align-items: center; justify-content: center; font-weight: bold;
+            text-decoration: none; font-family: sans-serif;
         }
+        #switch-btn { background: #f97316; font-size: 9px; }
         #recenter-btn { background: #4b5563; }
-        #range-btn { background: #6366f1; font-size: 10px; } 
-        #palette-btn { background: #ec4899; font-size: 10px; }
-        #nowcast-btn { background: #eab308; font-size: 10px; }
-        #frame-label { color:white; font-family:sans-serif; font-size: 10px; width: 40px; text-align: center; font-weight: bold; }
+        #range-btn { background: #6366f1; font-size: 10px; }
+        #frame-label { color: white; font-family: sans-serif; font-size: 10px; width: 42px; text-align: center; font-weight: bold; }
 
-        /* Nowcast Modal */
-        #nowcast-modal {
-            display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            width: 85%; max-width: 400px; background: rgba(20, 20, 20, 0.95);
-            border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 12px;
-            padding: 15px; z-index: 2000; backdrop-filter: blur(10px); color: white;
-            font-family: sans-serif; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        /* Required RainViewer Attribution */
+        #rv-attribution {
+            position: absolute; bottom: 8px; right: 8px; z-index: 1000;
+            background: rgba(0, 0, 0, 0.55); padding: 2px 6px; border-radius: 4px;
+            font-family: sans-serif; font-size: 9px; color: #aaa;
         }
-        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .modal-title { font-size: 14px; font-weight: bold; margin: 0; }
-        .close-btn { background: none; border: none; color: #aaa; font-size: 18px; cursor: pointer; }
-        #nowcast-content { font-size: 12px; }
+        #rv-attribution a { color: #88d4f7; text-decoration: none; }
 
         .leaflet-control-attribution { display: none !important; }
     </style>
-    <!-- Link to the manifest file -->
-    <link rel="manifest" href="./manifest.json">
-
-    <!-- Register the Service Worker -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js')
-            .then(registration => {
-              console.log('Service Worker registered successfully');
-            })
-            .catch(error => {
-              console.log('Service Worker registration failed:', error);
-            });
-        });
-      }
-    </script>
 </head>
 <body>
     <div id="top-hud">
@@ -96,116 +76,87 @@
             <span class="legend-text">H</span>
         </div>
     </div>
-    
+
     <div id="controls">
-        <button class="btn" id="recenter-btn" onclick="recenterMap()">O</button>
-        <button class="btn" id="range-btn" onclick="toggleRings()">R</button>
-        <button class="btn" id="palette-btn" onclick="togglePalette()" title="Toggle Intensity Palette">P</button>
-        <button class="btn" id="nowcast-btn" onclick="showNowcast()" title="4-Hour Nowcast">N</button>
-        <button class="btn" id="play-btn" onclick="togglePlayback()">></button>
+        <a class="btn" id="switch-btn" href="./rainbow.html" title="Switch to Rainbow Forecast">RB</a>
+        <button class="btn" id="recenter-btn" onclick="recenterMap()" title="Recenter">O</button>
+        <button class="btn" id="range-btn" onclick="toggleRings()" title="Range Rings">R</button>
+        <button class="btn" id="play-btn" onclick="togglePlayback()" title="Play Past 2 Hours">▶</button>
         <div id="frame-label">NOW</div>
     </div>
 
-    <div id="nowcast-modal">
-        <div class="modal-header">
-            <h3 class="modal-title">4-Hour Rain Nowcast</h3>
-            <button class="close-btn" onclick="closeNowcast()">×</button>
-        </div>
-        <div id="nowcast-content">Loading...</div>
+    <div id="rv-attribution">
+        Data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>
     </div>
 
     <div id="map"></div>
 
     <script>
-        let map, layers = [], currentFrame = 0, isPlaying = false, playInterval, currentSnapshot;
-        
-        // Load last saved GPS coordinates immediately, falling back to London
-        let userLat = parseFloat(localStorage.getItem('last_lat')) || 51.1539;
-        let userLng = parseFloat(localStorage.getItem('last_lng')) || -0.4414;
-        const defaultZoom = 8; // ~50% width of previous zoom level 7
+        let map, apiHost = "", pastFrames = [], layers = [];
+        let currentFrame = 0, isPlaying = false, playInterval;
+
+        let userLat = parseFloat(localStorage.getItem('last_lat')) || 51.5001;
+        let userLng = parseFloat(localStorage.getItem('last_lng')) || -0.1262;
+        const defaultZoom = 6;
 
         let userMarker;
-        let rangeGroup = L.layerGroup(); 
+        let rangeGroup = L.layerGroup();
         let ringsShowing = false;
-        
-        // Palette Management (0: Rainbow, 1: Dark Sky, 2: Nexrad)
-        let currentPalette = 1;
-        const palettes = [0, 2, 4]; // API codes -> 0: Rainbow, 2: Dark Sky, 4: Nexrad
-        const paletteNames = ["Rainbow", "DarkSky", "Nexrad"];
-        
-        const paletteGradients = [
-            "linear-gradient(to right, #72ff72, #ffff00, #ffaa00, #ff0000, #ff00ff)", // Rainbow
-            "linear-gradient(to right, #5bc0de, #0275d8, #6610f2, #d63384)",         // Dark Sky
-            "linear-gradient(to right, #00ecec, #00ff00, #ffff00, #ff0000, #ff00ff)" // Nexrad
-        ];
-        
-        const offsets = [0, 600, 1200, 1800, 2400, 3000, 3600]; 
 
-        // Shared tile options to minimise unnecessary API calls
+        const tileSizeParam = window.devicePixelRatio >= 2 ? 512 : 256;
+
         const radarTileOptions = {
+            tileSize: 256,
+            maxNativeZoom: 7,
             maxZoom: 12,
             updateWhenIdle: true,
             updateWhenZooming: false,
             keepBuffer: 0
         };
-        
-        // --- API KEY MANAGEMENT ---
-        let token = localStorage.getItem('rainbow_api_key');
-        if (!token) {
-            token = prompt("Please enter your Rainbow API key:");
-            if (token) {
-                localStorage.setItem('rainbow_api_key', token);
-            } else {
-                alert("API key is required for the radar to work. Please refresh the page to try again.");
-            }
-        }
 
+        // --- CARTO BASE MAP KEY ---
         let cartoToken = localStorage.getItem('carto_api_key');
         if (!cartoToken) {
             cartoToken = prompt("Please enter your Carto base map API key:");
             if (cartoToken) {
                 localStorage.setItem('carto_api_key', cartoToken);
             } else {
-                alert("Carto API key is required for the base map to load. Please refresh the page to try again.");
+                alert("Carto API key is required for the base map to load. Please refresh to try again.");
             }
         }
 
-        // --- GEOLOCATION & STARTUP MANAGEMENT ---
+        // --- STARTUP & GEOLOCATION ---
         function initMap() {
-            // 1. Build map immediately using saved (or default) coordinates
             buildMap();
-            
-            // 2. Acquire live GPS location in the background and update if moved
+
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
                         const newLat = position.coords.latitude;
                         const newLng = position.coords.longitude;
-                        
-                        // Save for future page loads so we start at the right spot
+
                         localStorage.setItem('last_lat', newLat);
                         localStorage.setItem('last_lng', newLng);
 
                         const hasMoved = Math.abs(newLat - userLat) > 0.0005 || Math.abs(newLng - userLng) > 0.0005;
-                        
+
                         userLat = newLat;
                         userLng = newLng;
                         updateLocationElements();
-                        
-                        // Instant jump avoids fetching intermediate tiles along a flyTo path
+
                         if (hasMoved && map) {
                             map.setView([userLat, userLng], map.getZoom(), { animate: false });
                         }
                     },
                     (error) => {
-                        console.warn("Unable to retrieve live location (" + error.message + "). Staying on saved/default location.");
+                        console.warn("Unable to retrieve live location (" + error.message + ").");
                     },
                     { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
                 );
             }
         }
 
-        // --- UPDATE PIN & RANGE RINGS ---
+        // --- PIN & RANGE RINGS ---
         function updateLocationElements() {
             if (!map) return;
 
@@ -218,7 +169,7 @@
             }
 
             rangeGroup.clearLayers();
-            const miles = [5, 10, 20, 30, 50, 100]; 
+            const miles = [10, 25, 50, 100, 150];
             miles.forEach(m => {
                 const meters = m * 1609.34;
                 L.circle([userLat, userLng], {
@@ -233,58 +184,61 @@
             });
         }
 
-        // --- MAP INITIALIZATION ---
-        function buildMap() {
+        // --- MAP & RAINVIEWER INITIALIZATION ---
+        async function buildMap() {
             try {
                 map = L.map('map', { zoomControl: false, attributionControl: false }).setView([userLat, userLng], defaultZoom);
                 L.tileLayer(`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png?key=${cartoToken}`).addTo(map);
 
-                const nowSec = Math.floor(Date.now() / 1000);
-                currentSnapshot = nowSec - (nowSec % 600) - 600;
-
-                // Only create and load Frame 0 (NOW) on startup
-                layers = new Array(offsets.length).fill(null);
-                const nowUrl = `https://api.rainbow.ai/tiles/v1/precip/${currentSnapshot}/${offsets[0]}/{z}/{x}/{y}?token=${token}&color=${palettes[currentPalette]}`;
-                layers[0] = L.tileLayer(nowUrl, { ...radarTileOptions, opacity: 0.8 }).addTo(map);
-
                 updateLocationElements();
+                await loadRainViewerData();
 
-                const timeStr = new Date(currentSnapshot * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                document.getElementById('timestamp').innerHTML = `Radar: ${timeStr} | ${paletteNames[currentPalette]}`;
-                document.querySelector('.grad').style.background = paletteGradients[currentPalette];
-                
                 setTimeout(() => { map.invalidateSize(); }, 500);
             } catch (e) {
                 document.getElementById('timestamp').innerHTML = "Error: " + e.message;
             }
         }
 
-        // --- PALETTE TOGGLE ---
-        function togglePalette() {
-            currentPalette = (currentPalette + 1) % palettes.length;
-            const nowSec = Math.floor(Date.now() / 1000);
-            currentSnapshot = nowSec - (nowSec % 600) - 600;
-            
-            layers.forEach((layer, index) => {
-                if (!layer) return;
-                if (map.hasLayer(layer)) {
-                    const newUrl = `https://api.rainbow.ai/tiles/v1/precip/${currentSnapshot}/${offsets[index]}/{z}/{x}/{y}?token=${token}&color=${palettes[currentPalette]}`;
-                    layer.setUrl(newUrl);
-                } else {
-                    // Discard detached future layers so they rebuild with the new palette if Play is pressed
-                    layers[index] = null;
-                }
-            });
-            
-            const timeStr = new Date(currentSnapshot * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            document.getElementById('timestamp').innerHTML = `Radar: ${timeStr} | ${paletteNames[currentPalette]}`;
-            document.querySelector('.grad').style.background = paletteGradients[currentPalette];
+        async function loadRainViewerData() {
+            const response = await fetch("https://api.rainviewer.com/public/weather-maps.json");
+            if (!response.ok) throw new Error(`RainViewer API ${response.status}`);
+
+            const data = await response.json();
+            if (!data.radar || !data.radar.past || data.radar.past.length === 0) {
+                throw new Error("No radar frames available");
+            }
+
+            apiHost = data.host;
+            pastFrames = data.radar.past;
+            layers = new Array(pastFrames.length).fill(null);
+
+            const latestIndex = pastFrames.length - 1;
+            currentFrame = latestIndex;
+            layers[latestIndex] = createFrameLayer(pastFrames[latestIndex], 0.8).addTo(map);
+
+            updateFrameHUD(latestIndex);
         }
 
+        function createFrameLayer(frame, opacity) {
+            const url = `${apiHost}${frame.path}/${tileSizeParam}/{z}/{x}/{y}/2/1_1.png`;
+            return L.tileLayer(url, { ...radarTileOptions, opacity: opacity });
+        }
+
+        function updateFrameHUD(index) {
+            const frame = pastFrames[index];
+            const latestTime = pastFrames[pastFrames.length - 1].time;
+            const timeStr = new Date(frame.time * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('timestamp').innerHTML = `RainViewer: ${timeStr}`;
+
+            const diffMins = Math.round((latestTime - frame.time) / 60);
+            document.getElementById('frame-label').innerHTML = diffMins === 0 ? "NOW" : `-${diffMins}m`;
+        }
+
+        // --- CONTROLS ---
         function toggleRings() {
             ringsShowing = !ringsShowing;
             const btn = document.getElementById('range-btn');
-            if (ringsShowing) { rangeGroup.addTo(map); btn.style.background = "#10b981"; } 
+            if (ringsShowing) { rangeGroup.addTo(map); btn.style.background = "#10b981"; }
             else { map.removeLayer(rangeGroup); btn.style.background = "#6366f1"; }
         }
 
@@ -298,136 +252,42 @@
             layers.forEach((layer, i) => {
                 if (layer) layer.setOpacity(i === index ? 0.8 : 0);
             });
-            const mins = offsets[index] / 60;
-            document.getElementById('frame-label').innerHTML = mins === 0 ? "NOW" : "+" + mins + "m";
+            updateFrameHUD(index);
         }
 
         function togglePlayback() {
+            if (pastFrames.length === 0) return;
             isPlaying = !isPlaying;
             const btn = document.getElementById('play-btn');
+            const latestIndex = pastFrames.length - 1;
+
             if (isPlaying) {
                 btn.innerHTML = "⏸";
-                // Lazy-load future frames (1..6) only when Play is pressed
-                for (let i = 1; i < offsets.length; i++) {
+                for (let i = 0; i < pastFrames.length; i++) {
                     if (!layers[i]) {
-                        const url = `https://api.rainbow.ai/tiles/v1/precip/${currentSnapshot}/${offsets[i]}/{z}/{x}/{y}?token=${token}&color=${palettes[currentPalette]}`;
-                        layers[i] = L.tileLayer(url, { ...radarTileOptions, opacity: 0 });
+                        layers[i] = createFrameLayer(pastFrames[i], 0);
                     }
                     if (!map.hasLayer(layers[i])) {
                         layers[i].addTo(map);
                     }
                 }
+                currentFrame = 0;
+                showFrame(currentFrame);
                 playInterval = setInterval(() => {
-                    currentFrame = (currentFrame + 1) % offsets.length;
+                    currentFrame = (currentFrame + 1) % pastFrames.length;
                     showFrame(currentFrame);
-                }, 900);
+                }, 700);
             } else {
                 btn.innerHTML = "▶";
                 clearInterval(playInterval);
-                currentFrame = 0;
-                showFrame(0);
-                // Detach hidden future frames so panning/zooming while paused only fetches NOW
-                for (let i = 1; i < offsets.length; i++) {
+                currentFrame = latestIndex;
+                showFrame(latestIndex);
+                for (let i = 0; i < latestIndex; i++) {
                     if (layers[i] && map.hasLayer(layers[i])) {
                         map.removeLayer(layers[i]);
                     }
                 }
             }
-        }
-
-        // --- NOWCAST FUNCTIONALITY ---
-        async function showNowcast() {
-            document.getElementById('nowcast-modal').style.display = 'block';
-            const content = document.getElementById('nowcast-content');
-            content.innerHTML = 'Loading Nowcast data...';
-
-            try {
-                const rainbowUrl = encodeURIComponent(`https://api.rainbow.ai/nowcast/v1/precip/${userLng}/${userLat}?token=${token}`);
-                const url = `https://rss-proxy.slaterjohn2.workers.dev/?url=${rainbowUrl}`;
-                
-                const response = await fetch(url);
-                
-                if (!response.ok) {
-                    const errText = await response.text();
-                    throw new Error(`API Error ${response.status}: ${errText || "Unknown error"}`);
-                }
-                
-                const data = await response.json();
-                renderNowcast(data);
-                
-            } catch (e) {
-                content.innerHTML = `<span style="color: #ef4444;">Error loading Nowcast: ${e.message}</span>`;
-            }
-        }
-
-        function closeNowcast() {
-            document.getElementById('nowcast-modal').style.display = 'none';
-        }
-
-        function renderNowcast(data) {
-            if (!data.forecast || data.forecast.length === 0) {
-                document.getElementById('nowcast-content').innerHTML = "No precipitation data available.";
-                return;
-            }
-            
-            const maxRate = Math.max(...data.forecast.map(f => f.precipRate));
-            
-            let html = `<div style="display:flex; height: 80px; align-items: flex-end; gap: 1px; border-bottom: 1px solid #666; margin-top: 5px;">`;
-            
-            let precipStarted = false;
-            let startTimestamp = null;
-            let endTimestamp = null;
-            
-            data.forecast.forEach(f => {
-                const height = maxRate > 0 ? (f.precipRate / Math.max(maxRate, 10)) * 100 : 0; 
-                const displayHeight = Math.min(height, 100);
-                
-                let color = '#3b82f6';
-                if (f.precipType === 'snow') color = '#fff';
-                else if (f.precipType === 'mixed') color = '#a855f7';
-                
-                html += `<div style="flex: 1; background: ${color}; height: ${displayHeight}%; min-height: ${f.precipRate > 0 ? 1 : 0}px;"></div>`;
-                
-                if (f.precipRate > 0) {
-                    if (!precipStarted) {
-                        precipStarted = true;
-                        startTimestamp = f.timestampBegin;
-                    }
-                    endTimestamp = f.timestampEnd; 
-                }
-            });
-            html += `</div>`;
-            
-            const startTimeStr = new Date(data.forecast[0].timestampBegin * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-            const endTimeStr = new Date(data.forecast[data.forecast.length-1].timestampEnd * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-            
-            html += `<div style="display:flex; justify-content: space-between; font-size: 10px; color: #aaa; margin-top: 4px;">
-                <span>${startTimeStr}</span>
-                <span>+4 Hours (${endTimeStr})</span>
-            </div>`;
-            
-            let textSummary = `<div style="margin-top: 15px; font-size: 12px; line-height: 1.5; color: #fff;">`;
-            
-            if (maxRate === 0) {
-                textSummary += `<strong>No precipitation expected</strong> in the next 4 hours.`;
-            } else {
-                const getIntensity = (rate) => {
-                    if (rate < 0.5) return "Very Light";
-                    if (rate < 2.5) return "Light";
-                    if (rate < 10) return "Moderate";
-                    if (rate < 50) return "Heavy";
-                    return "Violent";
-                };
-                
-                const startStr = startTimestamp ? new Date(startTimestamp * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '';
-                const endStr = endTimestamp ? new Date(endTimestamp * 1000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '';
-                
-                textSummary += `<strong>Max Intensity:</strong> ${getIntensity(maxRate)} (${maxRate.toFixed(1)} mm/h)<br>`;
-                textSummary += `<strong>Expected Period:</strong> ${startStr} - ${endStr}`;
-            }
-            textSummary += `</div>`;
-            
-            document.getElementById('nowcast-content').innerHTML = html + textSummary;
         }
 
         window.onload = initMap;
