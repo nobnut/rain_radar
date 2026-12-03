@@ -47,7 +47,9 @@
             background: #3b82f6; border: none; color: white; width: 26px; height: 26px; 
             border-radius: 50%; cursor: pointer; font-size: 12px; display: flex; 
             align-items: center; justify-content: center; font-weight: bold;
+            text-decoration: none; font-family: sans-serif;
         }
+        #switch-btn { background: #0ea5e9; font-size: 9px; }
         #recenter-btn { background: #4b5563; }
         #range-btn { background: #6366f1; font-size: 10px; } 
         #palette-btn { background: #ec4899; font-size: 10px; }
@@ -98,11 +100,12 @@
     </div>
     
     <div id="controls">
+        <a class="btn" id="switch-btn" href="./index.html" title="Switch to RainViewer Overview">RV</a>
         <button class="btn" id="recenter-btn" onclick="recenterMap()">O</button>
         <button class="btn" id="range-btn" onclick="toggleRings()">R</button>
         <button class="btn" id="palette-btn" onclick="togglePalette()" title="Toggle Intensity Palette">P</button>
         <button class="btn" id="nowcast-btn" onclick="showNowcast()" title="4-Hour Nowcast">N</button>
-        <button class="btn" id="play-btn" onclick="togglePlayback()">></button>
+        <button class="btn" id="play-btn" onclick="togglePlayback()">▶</button>
         <div id="frame-label">NOW</div>
     </div>
 
@@ -120,9 +123,9 @@
         let map, layers = [], currentFrame = 0, isPlaying = false, playInterval, currentSnapshot;
         
         // Load last saved GPS coordinates immediately, falling back to London
-        let userLat = parseFloat(localStorage.getItem('last_lat')) || 51.1539;
-        let userLng = parseFloat(localStorage.getItem('last_lng')) || -0.4414;
-        const defaultZoom = 8; // ~50% width of previous zoom level 7
+        let userLat = parseFloat(localStorage.getItem('last_lat')) || 51.5001;
+        let userLng = parseFloat(localStorage.getItem('last_lng')) || -0.1262;
+        const defaultZoom = 8;
 
         let userMarker;
         let rangeGroup = L.layerGroup(); 
@@ -141,7 +144,6 @@
         
         const offsets = [0, 600, 1200, 1800, 2400, 3000, 3600]; 
 
-        // Shared tile options to minimise unnecessary API calls
         const radarTileOptions = {
             maxZoom: 12,
             updateWhenIdle: true,
@@ -172,17 +174,14 @@
 
         // --- GEOLOCATION & STARTUP MANAGEMENT ---
         function initMap() {
-            // 1. Build map immediately using saved (or default) coordinates
             buildMap();
             
-            // 2. Acquire live GPS location in the background and update if moved
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
                         const newLat = position.coords.latitude;
                         const newLng = position.coords.longitude;
                         
-                        // Save for future page loads so we start at the right spot
                         localStorage.setItem('last_lat', newLat);
                         localStorage.setItem('last_lng', newLng);
 
@@ -192,7 +191,6 @@
                         userLng = newLng;
                         updateLocationElements();
                         
-                        // Instant jump avoids fetching intermediate tiles along a flyTo path
                         if (hasMoved && map) {
                             map.setView([userLat, userLng], map.getZoom(), { animate: false });
                         }
@@ -242,7 +240,6 @@
                 const nowSec = Math.floor(Date.now() / 1000);
                 currentSnapshot = nowSec - (nowSec % 600) - 600;
 
-                // Only create and load Frame 0 (NOW) on startup
                 layers = new Array(offsets.length).fill(null);
                 const nowUrl = `https://api.rainbow.ai/tiles/v1/precip/${currentSnapshot}/${offsets[0]}/{z}/{x}/{y}?token=${token}&color=${palettes[currentPalette]}`;
                 layers[0] = L.tileLayer(nowUrl, { ...radarTileOptions, opacity: 0.8 }).addTo(map);
@@ -271,7 +268,6 @@
                     const newUrl = `https://api.rainbow.ai/tiles/v1/precip/${currentSnapshot}/${offsets[index]}/{z}/{x}/{y}?token=${token}&color=${palettes[currentPalette]}`;
                     layer.setUrl(newUrl);
                 } else {
-                    // Discard detached future layers so they rebuild with the new palette if Play is pressed
                     layers[index] = null;
                 }
             });
@@ -307,7 +303,6 @@
             const btn = document.getElementById('play-btn');
             if (isPlaying) {
                 btn.innerHTML = "⏸";
-                // Lazy-load future frames (1..6) only when Play is pressed
                 for (let i = 1; i < offsets.length; i++) {
                     if (!layers[i]) {
                         const url = `https://api.rainbow.ai/tiles/v1/precip/${currentSnapshot}/${offsets[i]}/{z}/{x}/{y}?token=${token}&color=${palettes[currentPalette]}`;
@@ -326,7 +321,6 @@
                 clearInterval(playInterval);
                 currentFrame = 0;
                 showFrame(0);
-                // Detach hidden future frames so panning/zooming while paused only fetches NOW
                 for (let i = 1; i < offsets.length; i++) {
                     if (layers[i] && map.hasLayer(layers[i])) {
                         map.removeLayer(layers[i]);
