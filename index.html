@@ -60,7 +60,7 @@
         #rv-attribution {
             position: absolute; bottom: 8px; right: 8px; z-index: 1000;
             background: rgba(0, 0, 0, 0.55); padding: 2px 6px; border-radius: 4px;
-            font-family: sans-serif; font-size: 9px; color: #aaa;
+            font-family: sans-serif; font-size: 5px; color: #aaa;
         }
         #rv-attribution a { color: #88d4f7; text-decoration: none; }
 
@@ -95,9 +95,9 @@
         let map, apiHost = "", pastFrames = [], layers = [];
         let currentFrame = 0, isPlaying = false, playInterval;
 
-        let userLat = parseFloat(localStorage.getItem('last_lat')) || 51.5001;
-        let userLng = parseFloat(localStorage.getItem('last_lng')) || -0.1262;
-        const defaultZoom = 6;
+        let userLat = parseFloat(localStorage.getItem('last_lat')) || 51.154122;
+        let userLng = parseFloat(localStorage.getItem('last_lng')) || -0.437272;
+        const defaultZoom = 7;
 
         let userMarker;
         let rangeGroup = L.layerGroup();
