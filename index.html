@@ -119,19 +119,19 @@
     <script>
         let map, layers = [], currentFrame = 0, isPlaying = false, playInterval;
         // Default preset coordinates loaded immediately
-        let userLat = 51.1539, userLng = -0.4370;
+        let userLat = 51.5001, userLng = -0.1262;
         let userMarker;
         let rangeGroup = L.layerGroup(); 
         let ringsShowing = false;
         
         // Palette Management
-        let currentPalette = 3;
+        let currentPalette = 0;
         const palettes = [0, 2, 4]; // 0: Rainbow, 2: Dark Sky, 4: Nexrad
-        const paletteNames = ["Rainbow", "DarkSky", "Nexrad"];
+        const paletteNames = ["DarkSky", "Rainbow", "Nexrad"];
         
         const paletteGradients = [
-            "linear-gradient(to right, #72ff72, #ffff00, #ffaa00, #ff0000, #ff00ff)", // Rainbow
             "linear-gradient(to right, #5bc0de, #0275d8, #6610f2, #d63384)",         // Dark Sky
+            "linear-gradient(to right, #72ff72, #ffff00, #ffaa00, #ff0000, #ff00ff)", // Rainbow
             "linear-gradient(to right, #00ecec, #00ff00, #ffff00, #ff0000, #ff00ff)" // Nexrad
         ];
         
